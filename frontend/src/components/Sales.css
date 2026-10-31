@@ -1,0 +1,170 @@
+```css
+/* Sales page layout */
+.sales-page {
+  min-height: 100%;
+  padding: 28px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+/* Page heading */
+.sales-header {
+  margin-bottom: 24px;
+}
+
+.sales-header h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sales-subtitle {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* Summary card */
+.sales-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.sales-summary-label {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.sales-summary-value {
+  margin: 0;
+  color: #0f172a;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Sales table container */
+.sales-table-card {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.sales-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.sales-table thead {
+  background: #f8fafc;
+}
+
+.sales-table th {
+  padding: 16px 20px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sales-table td {
+  padding: 18px 20px;
+  color: #334155;
+  font-size: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.sales-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sales-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* Sale ID badge */
+.sale-id-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Total amount */
+.sale-amount {
+  color: #15803d !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Empty state */
+.sales-empty-state {
+  padding: 44px 20px;
+  text-align: center;
+  color: #64748b;
+}
+
+.sales-empty-state h3 {
+  margin: 0 0 8px;
+  color: #334155;
+}
+
+.sales-empty-state p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Loading and error messages */
+.sales-message {
+  padding: 24px;
+  color: #475569;
+  font-size: 15px;
+}
+
+.sales-error {
+  color: #b91c1c;
+}
+
+/* Responsive layout */
+@media (max-width: 600px) {
+  .sales-page {
+    padding: 16px;
+  }
+
+  .sales-header h2 {
+    font-size: 24px;
+  }
+
+  .sales-summary {
+    padding: 18px;
+  }
+
+  .sales-summary-value {
+    font-size: 24px;
+  }
+
+  .sales-table th,
+  .sales-table td {
+    padding: 12px;
+  }
+}
+```

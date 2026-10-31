@@ -1,13 +1,40 @@
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from backend.app.database import connection
 
 app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 class SaleRequest(BaseModel):
     customer_id: int = Field(gt=0)
     product_id: int = Field(gt=0)
     quantity: int = Field(gt=0)
+
+class CustomerCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    email: str | None = None
+    phone: str | None = None
+
+class CustomerUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    email: str | None = None
+    phone: str | None = None
+
+class ProductCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    sku: str = Field(min_length=1, max_length=50)
+    cost_price: float = Field(ge=0)
+    selling_price: float = Field(ge=0)
+    stock_quantity: int = Field(ge=0)
+    description: str | None = None
 
 @app.get("/")
 def home():
@@ -48,6 +75,421 @@ def get_products():
         })
 
     return {"products": products}
+
+
+@app.post("/products")
+def create_product(product: ProductCreate):
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            INSERT INTO  products
+                (name, sku, cost_price, selling_price, stock_quantity, description)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING id, name, sku, cost_price, selling_price, stock_quantity, description;
+            """, (
+                product.name,
+                product.sku,
+                product.cost_price,
+                product.selling_price,
+                product.stock_quantity,
+                product.description
+            )
+        )
+
+        row = cursor.fetchone()
+        connection.commit()
+
+        return{
+            "message": "Product created successfully",
+            "product": {
+                "id": row[0],
+                "name": row[1],
+                "sku": row[2],
+                "cost_price": float(row[3]),
+                "selling_price": float(row[4]),
+                "stock_quantity": row[5],
+                "description": row[6]
+            }
+        }
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not create product: {str(e)}"
+        )
+
+    finally:
+        cursor.close()
+
+
+@app.get("/products/{product_id}")
+def get_product(product_id: int):
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id, name, sku, cost_price, selling_price, stock_quantity, description
+            FROM products
+            WHERE id = %s;
+            """, (product_id,)
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found"
+            )
+
+        return {
+            "id": row[0],
+            "name": row[1],
+            "sku": row[2],
+            "cost_price": float(row[3]),
+            "selling_price": float(row[4]),
+            "stock_quantity": row[5],
+            "description": row[6]
+        }
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not fetch product: {str(e)}"
+        )
+
+    finally:
+        cursor.close()
+
+@app.put("/products/{product_id}")
+def update_product(product_id: int, product: ProductCreate):
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            UPDATE products
+            SET name = %s,
+                sku = %s,
+                cost_price = %s,
+                selling_price = %s,
+                stock_quantity = %s,
+                description = %s
+            WHERE id = %s
+            RETURNING id , name, sku, cost_price, selling_price, stock_quantity, description;
+            """, (
+                product.name,
+                product.sku,
+                product.cost_price,
+                product.selling_price,
+                product.stock_quantity,
+                product.description,
+                product_id
+            )
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found"
+            )
+
+        connection.commit()
+
+        return {
+            "message": "Product updated successfully",
+            "product": {
+                "id": row[0],
+                "name": row[1],
+                "sku": row[2],
+                "cost_price": float(row[3]),
+                "selling_price": float(row[4]),
+                "stock_quantity": row[5],
+                "description": row[6]
+            }
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not updatae product: {str(e)}"
+        )
+
+    finally:
+        cursor.close()
+
+
+
+@app.post("/customers")
+def create_customer(customer: CustomerCreate):
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            INSERT INTO customers (name, email, phone)
+            VALUES (%s, %s, %s)
+            RETURNING id, name, email, phone;
+            """, (customer.name, customer.email, customer.phone)
+        )
+
+        row = cursor.fetchone()
+        connection.commit()
+
+        return {
+            "message": "Customer created successfully",
+            "customer": {
+                "id": row[0],
+                "name": row[1],
+                "email": row[2],
+                "phone": row[3]
+            }
+        }
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not create customer: {str(e)}"
+        )
+
+    finally:
+        cursor.close()
+
+@app.delete("/products/{product_id}")
+def delete_product(product_id: int):
+    cursor = connection.cursor()
+
+    try: 
+        cursor.execute(
+            """
+            DELETE FROM products
+            WHERE id = %s
+            RETURNING id , name, sku;
+            """, (product_id,)
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found"
+            )
+
+        connection.commit()
+
+        return {
+            "message": "Product deleted successfully",
+            "product": {
+                "id": row[0],
+                "name": row[1],
+                "sku": row[2]
+            }
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Could not delete product: {str(e)}"
+        )
+
+    finally:
+        cursor.close()
+
+@app.get("/customers")
+def get_customers():
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id, name, email,phone
+            FROM customers
+            ORDER BY id;
+            """
+        )
+
+        rows = cursor.fetchall()
+
+        customers = []
+        for row in rows:
+            customers.append({
+                "id": row[0],
+                "name": row[1],
+                "email": row[2],
+                "phone": row[3]
+            })
+
+        return {"customers": customers}
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not fetch customers: {str(e)}"
+        )
+    finally:
+        cursor.close()
+
+
+@app.get("/customers/{customer_id}")
+def get_customer(customer_id: int):
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id, name, email, phone
+            FROM customers
+            WHERE id= %s;
+            """, (customer_id,)
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Customer not found"
+            )
+
+        return{
+            "id": row[0],
+            "name": row[1],
+            "email": row[2],
+            "phone": row[3]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not fetch customer: {str(e)}"
+        )
+
+    finally:
+        cursor.close()
+
+@app.put("/customers/{customer_id}")
+def update_customer(customer_id: int, customer: CustomerUpdate):
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            UPDATE customers
+            SET name = %s, email = %s, phone = %s
+            WHERE id = %s
+            RETURNING id, name, email, phone;
+        """, (
+            customer.name,
+            customer.email,
+            customer.phone,
+            customer_id
+        ))
+
+        row = cursor.fetchone()
+
+        if row is None:
+            connection.rollback()
+            raise HTTPException(
+                status_code=404,
+                detail="Customer not found"
+            )
+
+        connection.commit()
+
+        return {
+            "message": "Customer updated successfully",
+            "customer": {
+                "id": row[0],
+                "name": row[1],
+                "email": row[2],
+                "phone": row[3]
+            }
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not update customer: {str(e)}"
+        )
+
+    finally:
+        cursor.close()
+
+
+@app.delete("/customers/{customer_id}")
+def delete_customer(customer_id: int):
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            """
+            DELETE FROM customers
+            WHERE id= %s
+            RETURNING id, name;
+            """, (customer_id,)
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Customer not found"
+            )
+
+        connection.commit()
+
+        return {
+            "message": "Customer deleted successfully",
+            "customer": {
+                "id": row[0],
+                "name": row[1]
+            }
+        }
+
+    except HTTPException:
+        connection.rollback()
+        raise
+
+    except Exception as e:
+        connection.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "COULD not delete customer."
+                "THEY may have existing sales records."
+            )
+        )
+
+    finally:
+        cursor.close()
 
 @app.post("/sales")
 def create_sale(sale: SaleRequest):
