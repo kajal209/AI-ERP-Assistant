@@ -27,8 +27,22 @@ function App() {
   const [sales, setSales] = useState([]);
   const [saleSummary, setSaleSummary] = useState(null);
 
+  const [salesForecast, setSalesForecast] = useState(null);
+  const [forecastLoading, setForecastLoading] = useState(true);
+  const [forecastError, setForecastError] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [chatMessages, setChatMessages] = useState([
+    {
+      role: "assistant",
+      content: "Hello! I'm your AI ERP Assistant. How can I help you today?",
+    },
+  ]);
+
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +106,46 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadSalesForecast = async () => {
+      try {
+        const response = await fetch(
+          "http://127.0.0.1:8000/reports/sales-forecast",
+        );
+
+        if (!response.ok) {
+          throw new Error("Could not load sales forecast.");
+        }
+
+        const data = await response.json();
+
+        if (!cancelled) {
+          setSalesForecast(data);
+          setForecastError("");
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setForecastError(err.message || "Could not load sales forecast.");
+        }
+      } finally {
+        if (!cancelled) {
+          setForecastLoading(false);
+        }
+      }
+    };
+
+    loadSalesForecast();
+
+    const intervalId = setInterval(loadSalesForecast, 30000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, []);
+
   const dailyRevenue = useMemo(() => {
     const revenueByDate = {};
 
@@ -127,6 +181,51 @@ function App() {
 
   const money = (amount) =>
     `Rs. ${Number(amount || 0).toLocaleString("en-IN")}`;
+
+  const sendMessage = async () => {
+    const message = chatInput.trim();
+
+    if (!message || chatLoading) return;
+
+    setChatMessages((previous) => [
+      ...previous,
+      { role: "user", content: message },
+    ]);
+
+    setChatInput("");
+    setChatLoading(true);
+
+    try {
+      const response = await fetch("http://127.0.0.1:8000/ai/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(data.error || "Failed to get an AI response.");
+      }
+
+      setChatMessages((previous) => [
+        ...previous,
+        { role: "assistant", content: data.reply },
+      ]);
+    } catch (err) {
+      setChatMessages((previous) => [
+        ...previous,
+        {
+          role: "assistant",
+          content: `Sorry, something went wrong: ${err.message}`,
+        },
+      ]);
+    } finally {
+      setChatLoading(false);
+    }
+  };
 
   return (
     <div className="app">
@@ -397,6 +496,84 @@ function App() {
                 )}
               </div>
             </div>
+
+            <div className="chart-card forecast-card">
+              <div className="chart-card-header">
+                <div>
+                  <h3>AI Sales Forecast</h3>
+                  <p>Predicted daily revenue for the next 7 days</p>
+                </div>
+              </div>
+
+              {forecastLoading ? (
+                <div className="chart-empty-state">
+                  Loading sales forecast...
+                </div>
+              ) : forecastError ? (
+                <div className="chart-empty-state">{forecastError}</div>
+              ) : salesForecast?.forecast?.length > 0 ? (
+                <>
+                  <div className="chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={salesForecast.forecast.map((item) => ({
+                          ...item,
+                          label: new Date(
+                            `${item.date}T00:00:00`,
+                          ).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                          }),
+                        }))}
+                        margin={{ top: 8, right: 16, left: 8, bottom: 4 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                        <YAxis
+                          width={85}
+                          tick={{ fontSize: 12 }}
+                          tickFormatter={(value) =>
+                            value >= 1000
+                              ? `Rs. ${(value / 1000).toFixed(0)}k`
+                              : `Rs. ${value}`
+                          }
+                        />
+                        <Tooltip
+                          formatter={(value) => [
+                            money(value),
+                            "Predicted Revenue",
+                          ]}
+                          labelFormatter={(label) => `Date: ${label}`}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="predicted_revenue"
+                          name="Predicted Revenue"
+                          stroke="#8b5cf6"
+                          strokeWidth={3}
+                          dot={{ r: 4 }}
+                          activeDot={{ r: 6 }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  <p className="forecast-note">
+                    Demo predictions based on synthetic sample data.
+                  </p>
+
+                  <p className="forecast-note">
+                    Model: {salesForecast.model} | MAE:{" "}
+                    {money(salesForecast.mean_absolute_error)}
+                  </p>
+                </>
+              ) : (
+                <div className="chart-empty-state">
+                  No forecast data available.
+                </div>
+              )}
+            </div>
+
             <div className="recent-sales">
               <div className="recent-sales-header">
                 <h3>Recent Sales</h3>
@@ -460,23 +637,45 @@ function App() {
               <p>Ask questions about your sales, products, and inventory.</p>
 
               <div className="chat-messages">
-                <div className="assistant-message">
-                  Hello! I'm your AI ERP Assistant. How can I help you today?
-                </div>
+                {chatMessages.map((message, index) => (
+                  <div
+                    key={index}
+                    className={
+                      message.role === "user"
+                        ? "user-message"
+                        : "assistant-message"
+                    }
+                  >
+                    {message.content}
+                  </div>
+                ))}
+
+                {chatLoading && (
+                  <div className="assistant-message">Thinking...</div>
+                )}
               </div>
 
               <div className="chatinput">
                 <input
                   type="text"
                   placeholder="Ask about your business..."
-                  disabled
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      sendMessage();
+                    }
+                  }}
+                  disabled={chatLoading}
                 />
-                <button disabled>Send</button>
-              </div>
 
-              <span className="coming-soon">
-                Chat functionality will be connected next.
-              </span>
+                <button
+                  onClick={sendMessage}
+                  disabled={chatLoading || !chatInput.trim()}
+                >
+                  {chatLoading ? "Sending..." : "Send"}
+                </button>
+              </div>
             </div>
           </section>
         )}
