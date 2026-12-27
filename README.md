@@ -1,68 +1,109 @@
 # AI ERP Assistant
 
-An AI-powered Enterprise Resource Planning (ERP) system designed to help small and medium-sized businesses manage their daily operations and make better business decisions using data-driven insights.
+**An AI-powered Enterprise Resource Planning system for intelligent business management and decision support.**
 
-## 📌 About the Project
+AI ERP Assistant is a web-based business management application that combines traditional ERP functionality with Artificial Intelligence and Machine Learning. It helps businesses manage products, customers, sales, and inventory while providing conversational business insights and sales forecasting.
 
-Traditional ERP systems store important business information, but users often need to navigate multiple reports and dashboards to understand their business performance.
+---
 
-The **AI ERP Assistant** aims to combine core ERP functionality with Artificial Intelligence and Machine Learning to make business information easier to access, understand, and analyze.
+## About the Project
 
-Users will be able to manage products, customers, sales, and inventory while asking questions in natural language to receive useful business insights and recommendations.
+Traditional ERP systems help businesses organize their operations, but understanding business performance often requires navigating multiple reports and dashboards.
 
-This project is being developed as a 7th-semester Computer Engineering project.
+AI ERP Assistant aims to simplify this process by integrating an AI-powered assistant into a centralized business management system.
 
-## 🎯 Project Objectives
+Users can manage business information through an interactive dashboard, ask questions about their business in natural language, and explore future sales estimates through a machine learning forecasting module.
 
-- Develop a centralized system for managing business operations.
-- Manage products, customers, sales, and inventory.
-- Generate useful sales and inventory reports.
-- Integrate an AI assistant that can answer questions about business data.
-- Provide data-driven insights and recommendations to support decision-making.
+This project was developed as a 7th-semester Computer Engineering academic project.
 
-## ✨ Planned Features
+## Key Features
 
-### Core ERP Features
-- User authentication and role-based access control
+### 1. ERP Management
+
 - Product management
 - Customer management
-- Sales management
-- Inventory and stock management
+- Sales transaction management
+- Inventory and stock monitoring
 - Business dashboard and reports
 
-### AI Features
-- Natural-language queries about business data
-- Automated sales summaries
-- Inventory insights and low-stock analysis
-- Business recommendations based on ERP data
+### 2. AI Business Assistant
 
-## 🛠️ Technology Stack
+- Natural-language questions about business data
+- Revenue and sales analysis
+- Customer purchase analysis
+- Customer spending comparisons
+- Inventory and stock insights
+- Business recommendations based on available data
 
-| Technology | Purpose |
-|---|---|
-| Python | Backend development and AI/ML |
-| FastAPI | REST API development |
-| PostgreSQL | Relational database |
-| SQL | Database queries and reporting |
-| React | Planned frontend development |
-| Machine Learning / LLMs | Planned intelligent analysis and AI assistance |
-| Git and GitHub | Version control |
+### 3. Machine Learning Sales Forecasting
 
-*Some technologies and features are planned and may not yet be implemented.*
+- Synthetic sales dataset generation
+- Historical sales data processing
+- Feature engineering
+- Random Forest Regression
+- Seven-day sales forecasting
+- Model evaluation using Mean Absolute Error (MAE)
 
-## 🏗️ Project Structure
+**Note:** The current forecasting model uses synthetic sample sales data, not actual PostgreSQL business transactions. Its evaluation results should therefore be interpreted as prototype results rather than real-world forecasting accuracy.
+
+## Technology Stack
+
+| Technology              | Purpose                                    |
+| ----------------------- | ------------------------------------------ |
+| Python                  | Backend development and AI/ML              |
+| FastAPI                 | REST API development                       |
+| PostgreSQL              | Relational database                        |
+| React                   | Frontend development                       |
+| Vite                    | Frontend development server and build tool |
+| Ollama                  | Local language model runtime               |
+| Llama 3.2               | AI chatbot language model                  |
+| Pandas                  | Data processing                            |
+| Scikit-learn            | Machine learning                           |
+| Random Forest Regressor | Sales forecasting                          |
+| Recharts                | Dashboard visualizations                   |
+| Git and GitHub          | Version control                            |
+
+## System Architecture
+
+The application follows a frontend-backend architecture.
+
+1. **React Frontend:** Provides the interactive ERP dashboard and AI chat interface.
+2. **FastAPI Backend:** Handles API requests, business logic, database operations, AI integration, and forecasting.
+3. **PostgreSQL Database:** Stores products, customers, sales, and sale items.
+4. **Ollama and Llama 3.2:** Generate conversational responses using business context provided by the backend.
+5. **Machine Learning Module:** Processes synthetic sales data and generates seven-day forecasts using Random Forest Regression.
+
+## Project Structure
 
 ```text
 AI-ERP-Assistant/
+│
 ├── backend/
 │   └── app/
 │       ├── database.py
+│       ├── forecasting.py
 │       └── main.py
+│
 ├── datasets/
+│   ├── generate_sample_sales.py
+│   └── sample_sales.csv
+│
 ├── docs/
+│   └── Project_Planning.md
+│
 ├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   └── index.css
+│   ├── package.json
+│   └── vite.config.js
+│
 ├── notebooks/
-├── screenshots/
+│   └── sales_forecasting.py
+│
 ├── .gitignore
 ├── .python-version
 ├── pyproject.toml
@@ -70,98 +111,153 @@ AI-ERP-Assistant/
 └── README.md
 ```
 
-## ⚙️ Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- Python version supported by the project environment
+Install the following software before running the project:
+
+- Python
+- uv
+- Node.js and npm
 - PostgreSQL
-- Git
-- `uv` Python package and project manager
+- Ollama
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/kajal209/AI-ERP-Assistant.git
+
 cd AI-ERP-Assistant
 ```
 
-### 2. Create and activate a virtual environment
-
-```bash
-uv venv
-```
-
-On Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-### 3. Install project dependencies
+### 2. Set up the Python environment
 
 ```bash
 uv sync
 ```
 
-### 4. Configure environment variables
+This installs the Python dependencies specified by the project configuration.
 
-Create a `.env` file in the project root and configure the database connection settings expected by `backend/app/database.py`.
+### 3. Configure PostgreSQL
 
-Do not commit `.env` or share database passwords publicly.
+Create a PostgreSQL database named:
 
-### 5. Set up the database
+```text
+ai_erp
+```
 
-Create a PostgreSQL database named `ai_erp` and configure its connection details in `.env`.
+Create a `.env` file in the project root and configure the database connection variables expected by `backend/app/database.py`.
 
-Create the required database tables using the SQL schema provided in the project documentation or database setup scripts.
+Ensure the required database tables are created before starting the backend.
 
-### 6. Run the backend
+**Important:** Never upload your `.env` file, database passwords, or other private credentials to GitHub.
+
+### 4. Set up Ollama
+
+Install and run Ollama.
+
+Download the language model used by the project:
+
+```bash
+ollama pull llama3.2:3b
+```
+
+Make sure the Ollama service is running before testing AI chat functionality.
+
+### 5. Start the backend
+
+From the project root, run:
 
 ```bash
 uv run uvicorn backend.app.main:app --reload
 ```
 
-Open the following URLs in your browser:
+Backend URLs:
 
 - API: http://127.0.0.1:8000/
-- Interactive API documentation: http://127.0.0.1:8000/docs
+- API documentation: http://127.0.0.1:8000/docs
 
-*Database setup instructions may be refined as the project develops.*
+### 6. Start the frontend
 
-## 🗺️ Development Roadmap
+Open a second terminal and navigate to the frontend directory:
 
-- [x] Initial FastAPI backend setup
-- [x] PostgreSQL database connection
-- [x] Product management API
-- [x] Sales management API
-- [x] Sales and inventory reporting endpoints
-- [ ] User authentication and role-based access
-- [ ] Complete ERP modules and frontend
-- [ ] AI assistant for natural-language business queries
-- [ ] AI-generated business insights and recommendations
-- [ ] Testing, documentation, and deployment
+```bash
+cd frontend
+```
 
-## 🔮 Future Scope
+Install frontend dependencies:
 
-- Demand forecasting using historical sales data
-- Intelligent inventory replenishment suggestions
-- Sales trend analysis
-- Automated business reports
-- More advanced AI-powered decision support
+```bash
+npm install
+```
 
-## 🎓 Project Information
+Start the development server:
 
-**Project Name:** AI ERP Assistant  
-**Project Type:** Academic / 7th-Semester Computer Engineering Project  
-**Domain:** Artificial Intelligence, Machine Learning, and Enterprise Resource Planning
+```bash
+npm run dev
+```
 
-## 👩‍💻 Author
+Open the frontend in your browser:
+
+http://localhost:5173/
+
+## Machine Learning Workflow
+
+The sales forecasting module follows these steps:
+
+1. Generate synthetic sales data.
+2. Load and preprocess the dataset using Pandas.
+3. Extract useful time-based and historical sales features.
+4. Divide the dataset chronologically into training and testing sets.
+5. Train a Random Forest Regressor.
+6. Evaluate the model using Mean Absolute Error.
+7. Generate predictions for the next seven days.
+
+## Testing and Verification
+
+The following major components have been manually tested during development:
+
+- FastAPI application startup
+- API documentation
+- Product, customer, and sales endpoints
+- Sales forecasting endpoint
+- AI chatbot responses
+- Customer purchase analysis
+- Daily, weekly, and monthly sales analysis
+- Inventory recommendations
+- React dashboard and its major sections
+- Frontend-backend integration
+- Application restart and functionality checks
+
+These tests represent manual functional verification, not comprehensive automated, security, or performance testing.
+
+## Current Limitations
+
+- Sales forecasting currently uses synthetic data.
+- Production-grade authentication and authorization are not yet implemented.
+- The application is an academic prototype and is not intended for production deployment without further security and reliability improvements.
+- Forecasting performance needs evaluation using real business sales data.
+
+## Future Enhancements
+
+- Secure user authentication and role-based access control
+- Real business data integration for machine learning
+- Improved sales forecasting
+- Advanced customer analytics
+- Intelligent inventory demand prediction
+- Automated business reporting
+- Production deployment and security improvements
+
+## Author
 
 **Kajal Mandal**
 
 Computer Engineering Student
 
-## 📄 License
+**Project:** AI ERP Assistant  
+**Domain:** Artificial Intelligence, Machine Learning, and Enterprise Resource Planning
 
-A license can be selected when the project is ready for public distribution.
+## License
+
+This project is currently an academic project. A suitable open-source license may be added when public distribution terms are decided.
